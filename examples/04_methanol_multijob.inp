@@ -1,0 +1,16 @@
+# Two jobs in one file: optimise methanol, then frequencies at the optimised geometry
+! r2SCAN-3c Opt
+%base "04_methanol_multijob"
+* xyz 0 1
+C   -0.046000    0.663000    0.000000
+O   -0.046000   -0.757000    0.000000
+H   -1.086000    0.975000    0.000000
+H    0.437000    1.070000    0.890000
+H    0.437000    1.070000   -0.890000
+H    0.884000   -1.040000    0.000000
+*
+
+$new_job
+! r2SCAN-3c Freq
+%base "04_methanol_multijob_freq"
+* xyzfile 0 1 04_methanol_multijob.xyz

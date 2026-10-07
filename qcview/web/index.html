@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>qcview</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/3Dmol/2.4.2/3Dmol-min.js"></script>
+</head>
+<body>
+<header>
+  <strong class="brand">qcview</strong>
+  <button id="btn-open" class="primary">Open…</button>
+  <input id="file-input" type="file" hidden>
+  <span id="file-name" class="muted">No file open. Use Open… or drop an output or structure file here.</span>
+  <span id="stale" class="stale" role="alert" hidden
+        title="The Python code changed on disk after this server started">qcview was updated: close the server window and start it again</span>
+  <span class="spacer"></span>
+  <button id="btn-undo" title="Undo (Ctrl+Z)">Undo</button>
+  <button id="btn-redo" title="Redo (Ctrl+Y)">Redo</button>
+  <button id="btn-revert" title="Discard all edits to this frame">Revert</button>
+  <span class="sep"></span>
+  <label class="toggle"><input id="chk-labels" type="checkbox"> Atom labels</label>
+  <button id="btn-reset-view" title="Fit molecule in view">Fit view</button>
+</header>
+
+<main>
+  <aside id="left">
+    <section>
+      <h2>Frames <span id="frame-count" class="muted"></span></h2>
+      <svg id="energy-chart" role="img" aria-label="Energy per frame"></svg>
+      <div id="frames" class="list"></div>
+    </section>
+  </aside>
+
+  <div id="viewer-wrap">
+    <div id="viewer"></div>
+    <div id="modes" role="toolbar" aria-label="Mouse mode">
+      <button class="mode active" data-mode="select" title="Select atoms; drag rotates the view (S)">Select</button>
+      <button class="mode" data-mode="move" title="Drag moves the cyan fragment (M)">Move fragment</button>
+      <button class="mode" data-mode="rotate" title="Drag rotates the cyan fragment (R)">Rotate fragment</button>
+    </div>
+    <div id="viewer-hint" class="overlay">Drag to rotate, scroll to zoom, right-drag to pan. Click atoms to select.</div>
+    <div id="modified-badge" class="overlay badge" hidden>Edited</div>
+  </div>
+
+  <aside id="right">
+    <section>
+      <h2>Selection <button id="btn-clear" class="link">Clear</button></h2>
+      <div id="sel-atoms" class="chips"></div>
+      <div id="sel-hint" class="muted small">Click 2 atoms for a distance, 3 for an angle, 4 for a dihedral. Esc clears.
+        Shift+click adds atoms to the fragment, Ctrl+click selects a whole piece.</div>
+      <div id="measure" hidden>
+        <div id="measure-label" class="muted small"></div>
+        <div id="measure-value" class="value"></div>
+        <form id="set-form" class="row">
+          <label for="set-value">Set to</label>
+          <input id="set-value" type="number" step="any" required>
+          <span id="set-unit" class="muted"></span>
+          <button type="submit" class="primary">Set</button>
+        </form>
+        <div class="row small">
+          <label><input type="radio" name="mode" value="fragment" checked> Move smaller side</label>
+          <label><input type="radio" name="mode" value="atom"> Move last atom only</label>
+        </div>
+        <div id="move-hint" class="muted small"></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Fragment <button id="btn-frag-clear" class="link">Clear</button></h2>
+      <div id="frag-info" class="small"><span class="frag-dot"></span><span id="frag-count">No fragment</span></div>
+      <div class="row">
+        <button id="btn-frag-sel" title="Make the selected atoms the fragment">From selection</button>
+        <button id="btn-frag-side" title="With a bond A–B selected: everything on B's side">Bond side</button>
+        <button id="btn-frag-piece" title="Everything connected to the last selected atom">Whole piece</button>
+      </div>
+      <div class="row">
+        <label for="group">Group</label>
+        <select id="group"></select>
+        <button id="btn-group" title="Replace the selected terminal atom (e.g. H) with this group, or attach it to the selected atom">Replace / attach</button>
+      </div>
+      <div class="muted small">Then use <b>Move</b> / <b>Rotate fragment</b> above the view and drag.
+        Rotate turns about the selected bond when exactly 2 atoms are selected; Shift+drag spins in the screen plane.</div>
+    </section>
+
+    <section>
+      <h2>Edit</h2>
+      <div class="row">
+        <label for="elem">Element</label>
+        <input id="elem" value="H" size="3" maxlength="2">
+        <button id="btn-change-el" title="Change the selected atoms to this element">Change</button>
+        <button id="btn-add" title="Add an atom bonded to the last selected atom">Add atom</button>
+      </div>
+      <div class="row">
+        <button id="btn-delete" title="Delete selected atoms (Del)">Delete selected</button>
+        <button id="btn-bond" title="Add or remove a bond between two selected atoms">Toggle bond</button>
+        <button id="btn-center" title="Move the geometric centre to the origin">Center</button>
+      </div>
+      <form id="pos-form" class="row" hidden>
+        <span class="muted small">Position (Å)</span>
+        <input id="pos-x" type="number" step="any" aria-label="x">
+        <input id="pos-y" type="number" step="any" aria-label="y">
+        <input id="pos-z" type="number" step="any" aria-label="z">
+        <button type="submit">Apply</button>
+      </form>
+    </section>
+
+    <section class="grow">
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-tab="bonds">Bonds</button>
+        <button class="tab" data-tab="angles">Angles</button>
+        <button class="tab" data-tab="coords">Coordinates</button>
+      </div>
+      <input id="table-filter" type="search" placeholder="Filter, e.g. C3 or Pt">
+      <div id="table" class="list table"></div>
+    </section>
+
+    <section>
+      <h2>Export</h2>
+      <div class="row">
+        <label for="charge">Charge</label><input id="charge" type="number" step="1">
+        <label for="mult">Mult.</label><input id="mult" type="number" step="1" min="1">
+      </div>
+      <div class="row">
+        <select id="export-format" aria-label="Export format"></select>
+        <button id="btn-export" class="primary">Export</button>
+      </div>
+    </section>
+  </aside>
+</main>
+
+<div id="toast" role="status" hidden></div>
+<div id="drop" hidden>Drop the file to open it</div>
+<script src="app.js"></script>
+</body>
+</html>

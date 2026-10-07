@@ -1,0 +1,7 @@
+# Water, geometry optimisation from a deliberately distorted start (angle 120 deg, O-H 1.00 A)
+! r2SCAN-3c Opt
+* xyz 0 1
+O    0.000000    0.000000    0.000000
+H    0.000000    0.866025    0.500000
+H    0.000000   -0.866025    0.500000
+*

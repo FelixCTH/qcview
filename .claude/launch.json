@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "qcview",
+      "runtimeExecutable": "C:\\Program Files\\Python313\\python.exe",
+      "runtimeArgs": ["-m", "qcview", "C:\\Chemcraft\\samples\\ORCA\\Hess\\carb.out", "--no-browser", "--port", "8765"],
+      "port": 8765
+    }
+  ]
+}
